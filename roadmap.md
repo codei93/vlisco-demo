@@ -1,0 +1,9 @@
+- [x] Retrieve official imagery and import the uploaded logo and video.
+- [x] Build the editorial homepage, collection and catalogue pages.
+- [x] Build six product pages, search, persistent demo bag and localization controls.
+- [x] Verify assets, shopping interactions and mobile/desktop layouts.
+- [ ] Add six official accessories with shared product detail and bag support.
+- [ ] Add clearly labelled demo login, registration and password recovery screens.
+- [ ] Add cart and five-step simulated checkout with confirmation.
+- [ ] Add demo profile, address book and order history.
+- [ ] Test the complete shopping flow and mobile layouts.

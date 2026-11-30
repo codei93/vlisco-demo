@@ -20,6 +20,7 @@ const appRoutes = [
   "world-of-vlisco/page.tsx",
 ];
 
+
 describe("Next.js App Router routes", () => {
   for (const routeFile of appRoutes) {
     it(`defines ${routeFile}`, () => {

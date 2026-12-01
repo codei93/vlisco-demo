@@ -21,11 +21,11 @@
 | [x] | `/checkout/payment` | `src/app/checkout/payment/page.tsx` | — |
 | [x] | `/checkout/review` | `src/app/checkout/review/page.tsx` | — |
 | [x] | `/checkout/success` | `src/app/checkout/success/page.tsx` | — |
-| [ ] | `/account` | `src/app/account/page.tsx` | — |
-| [ ] | `/account/profile` | `src/app/account/profile/page.tsx` | — |
-| [ ] | `/account/addresses` | `src/app/account/addresses/page.tsx` | — |
-| [ ] | `/account/orders` | `src/app/account/orders/page.tsx` | — |
-| [ ] | `/account/orders/[orderId]` | `src/app/account/orders/[orderId]/page.tsx` | — |
+| [x] | `/account` | `src/app/account/page.tsx` | — |
+| [x] | `/account/profile` | `src/app/account/profile/page.tsx` | — |
+| [x] | `/account/addresses` | `src/app/account/addresses/page.tsx` | — |
+| [x] | `/account/orders` | `src/app/account/orders/page.tsx` | — |
+| [x] | `/account/orders/[orderId]` | `src/app/account/orders/[orderId]/page.tsx` | — |
 
 ---
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/vlisco/localized-link";
 import { useRouter } from "next/navigation";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "./localized-link";
 import { Plus, Minus, ArrowRight } from "lucide-react";
 import { products, type Product } from "@/lib/catalogue";
 import { Button } from "@/components/ui/button";

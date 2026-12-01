@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "./localized-link";
 import { useRouter } from "next/navigation";
+import { localizedHref } from "@/lib/i18n";
 import { Eye, EyeOff, ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/uploaded/logo.asset.json";
@@ -62,7 +63,7 @@ function Strength({ password }: { password: string }) {
 
 export function AuthPage({ mode }: { mode: Mode }) {
   const { enterDemo } = useCheckout();
-  const { bag } = useStore();
+  const { bag, localeCode } = useStore();
   const router = useRouter();
 
   const [password, setPassword] = useState("DemoOnly!24");
@@ -90,7 +91,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
     }
     if (mode === "forgot-password" || mode === "reset-password") { setSuccess(true); setPassword(""); setConfirm(""); return; }
     setPassword(""); setConfirm(""); enterDemo();
-    router.push(bag.length ? "/checkout/information" : "/account");
+    router.push(localizedHref(localeCode, bag.length ? "/checkout/information" : "/account"));
   }
 
   const titles: Record<Mode, string> = {

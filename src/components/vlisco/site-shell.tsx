@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { LocalizedLink as Link } from "./localized-link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   Search,
@@ -26,6 +26,7 @@ import { bagSubtotal } from "@/lib/bag";
 import { StoreProvider, useStore } from "./store";
 import { CheckoutProvider } from "./checkout-store";
 import { ProductCard } from "./product-card";
+import { locales, stripLocale, switchLocalePath, type Locale } from "@/lib/i18n";
 const nav = [
   { label: "New Designs", fr: "Nouveautés", to: "/new-designs" },
   { label: "Products", fr: "Produits", to: "/products" },
@@ -37,11 +38,15 @@ const nav = [
   { label: "Our Story", fr: "Notre histoire", to: "/our-story" },
 ] as const;
 function Header() {
-  const { bag, setPanel, locale, t } = useStore();
+  const { bag, setPanel, locale, localeCode, t } = useStore();
   const [menu, setMenu] = useState<string | null>(null);
   const [mobile, setMobile] = useState(false);
   const count = bag.reduce((s, i) => s + i.quantity, 0);
   const path = usePathname();
+  const router = useRouter();
+  const changeLocale = (next: Locale) => {
+    if (next !== localeCode) router.push(switchLocalePath(path, next));
+  };
   return (
     <header className="site-header" onMouseLeave={() => setMenu(null)}>
       <div className="announcement">
@@ -75,30 +80,43 @@ function Header() {
           <img className="logo" src={logo.url} alt="Vlisco" />
         </Link>
         <div className="header-right">
+          <div className="lang-toggle" role="group" aria-label="Language">
+            {locales.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className="lang-toggle-btn"
+                aria-pressed={localeCode === code}
+                onClick={() => changeLocale(code)}
+              >
+                {code.toUpperCase()}
+              </button>
+            ))}
+          </div>
           <Button
             variant="text"
             className="hidden md:inline-flex"
             onClick={() => setPanel("locale")}
           >
-            {locale.language === "English" ? "EN" : "FR"} / {locale.currency}
+            {locale.currency}
             <ChevronDown className="size-3" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
             className="account-trigger"
-            onClick={() => setPanel("account")}
+            asChild
             aria-label="My account"
           >
-            <UserRound strokeWidth={1.3} />
+            <Link href="/login">
+              <UserRound strokeWidth={1.3} />
+            </Link>
           </Button>
-          <Button
-            variant="text"
-            onClick={() => setPanel("bag")}
-            aria-label={`Shopping bag (${count})`}
-          >
-            <ShoppingBag strokeWidth={1.3} />
-            <span className="text-xs">({count})</span>
+          <Button variant="text" asChild aria-label={`Shopping bag (${count})`}>
+            <Link href="/cart">
+              <ShoppingBag strokeWidth={1.3} />
+              <span className="text-xs">({count})</span>
+            </Link>
           </Button>
         </div>
       </div>
@@ -108,7 +126,7 @@ function Header() {
             key={n.to}
             href={n.to}
             className="nav-item"
-            aria-current={path === n.to ? "page" : undefined}
+            aria-current={stripLocale(path) === n.to ? "page" : undefined}
             onMouseEnter={() =>
               setMenu(["Products", "Collections"].includes(n.label) ? n.label : null)
             }
@@ -324,6 +342,8 @@ function Footer() {
 }
 function Panels() {
   const { bag, setQuantity, panel, setPanel, money, locale, setLocale, t } = useStore();
+  const router = useRouter();
+  const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [checkout, setCheckout] = useState(false);
   const results = searchProducts(query);
@@ -541,7 +561,11 @@ function Panels() {
             {t("Language", "Langue")}
             <select
               value={locale.language}
-              onChange={(e) => setLocale({ ...locale, language: e.target.value })}
+              onChange={(e) => {
+                const next: Locale = e.target.value === "Français" ? "fr" : "en";
+                setPanel(null);
+                router.push(switchLocalePath(pathname, next));
+              }}
             >
               <option>English</option>
               <option>Français</option>

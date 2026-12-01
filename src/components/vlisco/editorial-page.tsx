@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocalizedLink as Link } from "./localized-link";
 import { ArrowRight } from "lucide-react";
 import campaign from "@/assets/home/campaign.asset.json";
 import lookbook from "@/assets/home/lookbook.asset.json";

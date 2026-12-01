@@ -1,30 +1,44 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useParams } from "next/navigation";
 import { type BagItem, updateBag, restoreBag } from "@/lib/bag";
+import { languageFor, localeCurrency, localeFromParams, type Locale } from "@/lib/i18n";
+
 type Panel = "bag" | "search" | "locale" | "account" | null;
-type Locale = { country: string; language: string; currency: string };
+type LocalePreferences = { country: string; language: string; currency: string };
+const currencies = ["USD", "EUR", "GBP", "XOF"] as const;
+
 interface Store {
   bag: BagItem[];
   add: (id: string, quantity?: number) => void;
   setQuantity: (id: string, quantity: number) => void;
   panel: Panel;
   setPanel: (p: Panel) => void;
-  locale: Locale;
-  setLocale: (l: Locale) => void;
+  locale: LocalePreferences;
+  localeCode: Locale;
+  setLocale: (l: LocalePreferences) => void;
   money: (n: number) => string;
   t: (en: string, fr: string) => string;
 }
+
 const StoreContext = createContext<Store | null>(null);
+
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const params = useParams();
+  const localeCode = localeFromParams(params);
+  const language = languageFor(localeCode);
+
   const [bag, setBag] = useState<BagItem[]>([]);
   const [ready, setReady] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
-  const [locale, setLocale] = useState<Locale>({
+  const [prefs, setPrefs] = useState<LocalePreferences>({
     country: "International",
-    language: "English",
-    currency: "USD",
+    language,
+    currency: localeCurrency(localeCode),
   });
+  const previousLocale = useRef<Locale | null>(null);
+
   useEffect(() => {
     try {
       setBag(restoreBag(JSON.parse(localStorage.getItem("vlisco-demo-bag") ?? "[]")));
@@ -33,24 +47,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         typeof l === "object" &&
         l !== null &&
         "country" in l &&
-        "language" in l &&
         "currency" in l &&
         typeof l.country === "string" &&
-        typeof l.language === "string" &&
         typeof l.currency === "string" &&
-        ["USD", "EUR", "GBP", "XOF"].includes(l.currency)
-      )
-        setLocale({ country: l.country, language: l.language, currency: l.currency });
+        (currencies as readonly string[]).includes(l.currency)
+      ) {
+        const storedLocale = "locale" in l && typeof l.locale === "string" ? l.locale : undefined;
+        const currency = storedLocale === localeCode ? l.currency : localeCurrency(localeCode);
+        setPrefs({ country: l.country, language, currency });
+      }
     } catch {}
     setReady(true);
+    // Restore once on mount; locale changes are handled by the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (previousLocale.current === null) {
+      previousLocale.current = localeCode;
+      return;
+    }
+    if (previousLocale.current !== localeCode) {
+      previousLocale.current = localeCode;
+      setPrefs((current) => ({ ...current, currency: localeCurrency(localeCode) }));
+    }
+  }, [localeCode]);
+
   useEffect(() => {
     if (ready)
       try {
         localStorage.setItem("vlisco-demo-bag", JSON.stringify(bag));
-        localStorage.setItem("vlisco-locale", JSON.stringify(locale));
+        localStorage.setItem(
+          "vlisco-locale",
+          JSON.stringify({ country: prefs.country, currency: prefs.currency, locale: localeCode }),
+        );
       } catch {}
-  }, [bag, locale, ready]);
+  }, [bag, prefs, ready, localeCode]);
+
   const setQuantity = (id: string, q: number) => setBag((items) => updateBag(items, id, q));
   const add = (id: string, q = 1) => {
     setBag((items) => updateBag(items, id, (items.find((i) => i.id === id)?.quantity ?? 0) + q));
@@ -58,11 +91,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
   const rates: Record<string, number> = { USD: 1, EUR: 0.92, GBP: 0.77, XOF: 603 };
   const money = (n: number) =>
-    new Intl.NumberFormat(locale.language === "Français" ? "fr-FR" : "en-US", {
+    new Intl.NumberFormat(language === "Français" ? "fr-FR" : "en-US", {
       style: "currency",
-      currency: locale.currency,
-      maximumFractionDigits: locale.currency === "XOF" ? 0 : 2,
-    }).format(n * (rates[locale.currency] ?? 1));
+      currency: prefs.currency,
+      maximumFractionDigits: prefs.currency === "XOF" ? 0 : 2,
+    }).format(n * (rates[prefs.currency] ?? 1));
+
   return (
     <StoreContext.Provider
       value={{
@@ -71,16 +105,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setQuantity,
         panel,
         setPanel,
-        locale,
-        setLocale,
+        locale: { country: prefs.country, language, currency: prefs.currency },
+        localeCode,
+        setLocale: (l) => setPrefs({ country: l.country, language, currency: l.currency }),
         money,
-        t: (en, fr) => (locale.language === "Français" ? fr : en),
+        t: (en, fr) => (language === "Français" ? fr : en),
       }}
     >
       {children}
     </StoreContext.Provider>
   );
 }
+
 export function useStore() {
   const context = useContext(StoreContext);
   if (!context) throw new Error("StoreProvider required");
